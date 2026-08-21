@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Tareas</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tareas">
+<meta name="theme-color" content="#F4FAF6">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4FAF6;
+  --card:#FFFFFF;
+  --ink:#17303B;
+  --muted:#6B8390;
+  --line:#DCE9E2;
+  --kid:#FF8A3D;
+  --kid-soft:#FFF0E4;
+  --ok:#2E9E6B;
+  --ok-soft:#E4F5EC;
+  --gold:#F5B301;
+  --gold-soft:#FFF6DC;
+  --danger:#D95555;
+  --r:16px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:'Nunito',sans-serif;background:var(--paper);color:var(--ink);
+  min-height:100vh;padding-bottom:90px;
+}
+.wrap{max-width:520px;margin:0 auto;padding:16px}
+h1,h2,h3,.disp{font-family:'Fredoka',sans-serif}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 0 14px}
+.hleft h1{font-size:1.35rem;font-weight:700;letter-spacing:.2px}
+.hleft .sub{font-size:.8rem;color:var(--muted);font-weight:700}
+.hbtns{display:flex;gap:8px}
+.iconbtn{
+  border:2px solid var(--line);background:var(--card);border-radius:12px;
+  font-family:'Fredoka';font-weight:600;font-size:.85rem;color:var(--ink);
+  padding:8px 12px;cursor:pointer;
+}
+.iconbtn.active{border-color:var(--ink)}
+
+/* week strip */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:14px}
+.day{
+  background:var(--card);border:2px solid var(--line);border-radius:12px;
+  text-align:center;padding:8px 2px 7px;font-size:.68rem;font-weight:800;color:var(--muted);
+}
+.day .n{display:block;font-family:'Fredoka';font-size:1rem;color:var(--ink);margin-top:1px}
+.day .dot{display:block;width:8px;height:8px;border-radius:50%;background:var(--line);margin:5px auto 0}
+.day.today{border-color:var(--kid);background:var(--kid-soft)}
+.day .dot.some{background:var(--gold)}
+.day .dot.all{background:var(--ok)}
+.wknav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.wknav button{border:2px solid var(--line);background:var(--card);border-radius:10px;font-family:'Fredoka';font-weight:600;font-size:1rem;padding:5px 16px;cursor:pointer;color:var(--ink)}
+.wknav button:disabled{opacity:.3;cursor:default}
+.wklabel{font-family:'Fredoka';font-weight:600;font-size:.92rem;color:var(--ink);cursor:pointer}
+.day{cursor:pointer}
+.day.sel{border-color:var(--ink)}
+.kidbox:disabled{opacity:.5;cursor:default}
+.othday{background:var(--kid-soft);border:2px dashed var(--kid);border-radius:var(--r);padding:9px 13px;margin-bottom:12px;font-size:.78rem;font-weight:800;color:#B25F1F;display:none}
+.payrow{display:flex;gap:8px;margin-top:11px}
+.paybtn{flex:1;border:2px solid #E3CB7A;background:rgba(255,255,255,.8);border-radius:12px;font-family:'Fredoka';font-weight:600;font-size:.85rem;padding:9px 6px;cursor:pointer;color:var(--ink)}
+.paybtn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.paybtn.paid{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);cursor:default}
+.mjars{display:flex;gap:8px;margin-bottom:10px}
+.mjar{flex:1;border:2px solid var(--line);border-radius:12px;text-align:center;padding:10px 4px}
+.mjar .jl{font-size:.62rem;font-weight:800;letter-spacing:.5px;color:var(--muted)}
+.mjar b{display:block;font-family:'Fredoka';font-size:1.15rem;color:var(--ink);margin-top:2px}
+.mtotal{text-align:center;font-family:'Fredoka';font-weight:600;font-size:.95rem;color:var(--muted);margin-bottom:4px}
+.tx{display:flex;justify-content:space-between;gap:8px;border-bottom:1.5px solid var(--line);padding:8px 2px;font-size:.8rem;font-weight:700}
+.tx .td{color:var(--muted);font-weight:800;font-size:.68rem;white-space:nowrap}
+.tx .tn{flex:1;color:var(--ink)}
+.tx .ta{font-family:'Fredoka';white-space:nowrap}
+.tx .ta.in{color:var(--ok)} .tx .ta.out{color:var(--danger)}
+.spendgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.spendgrid select,.spendgrid input{border:2px solid var(--line);border-radius:8px;padding:8px;font-family:'Nunito';font-weight:700;font-size:.85rem;width:100%}
+
+/* payday card */
+.pay{
+  background:linear-gradient(135deg,#FFF6DC,#FFEFC2);border:2px solid #F0D98A;
+  border-radius:var(--r);padding:14px 16px;margin-bottom:16px;
+}
+.pay .row1{display:flex;justify-content:space-between;align-items:baseline}
+.pay .lbl{font-family:'Fredoka';font-weight:600;font-size:.95rem}
+.pay .amt{font-family:'Fredoka';font-weight:700;font-size:1.7rem}
+.pay .split{display:flex;gap:8px;margin-top:10px}
+.pay .chip{
+  flex:1;background:rgba(255,255,255,.75);border-radius:10px;text-align:center;
+  padding:7px 4px;font-size:.72rem;font-weight:800;color:var(--muted);
+}
+.pay .chip b{display:block;font-family:'Fredoka';font-size:1.05rem;color:var(--ink)}
+.pay .note{font-size:.72rem;color:#8a7420;margin-top:9px;font-weight:700}
+
+/* sections */
+.sec{margin-bottom:18px}
+.sec h2{font-size:1.02rem;font-weight:600;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.tag{font-size:.62rem;font-weight:800;letter-spacing:.5px;border-radius:20px;padding:3px 9px;text-transform:uppercase}
+.tag.free{background:var(--ok-soft);color:var(--ok)}
+.tag.paid{background:var(--gold-soft);color:#9a7300}
+
+/* chore rows */
+.chore{
+  background:var(--card);border:2px solid var(--line);border-radius:var(--r);
+  display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;
+  transition:border-color .15s;
+  position:relative;overflow:hidden;
+}
+.chore .info{flex:1;min-width:0}
+.chore .name{font-weight:800;font-size:.95rem}
+.chore .val{font-size:.75rem;color:var(--muted);font-weight:700;margin-top:1px}
+.chore .val b{color:#9a7300}
+.kidbox{
+  width:46px;height:46px;border-radius:14px;border:3px solid var(--line);
+  background:var(--card);cursor:pointer;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:1.4rem;
+  transition:all .15s;
+}
+.kidbox.done{border-color:var(--kid);background:var(--kid);color:#fff}
+.chore.kid-done{border-color:var(--kid)}
+.chore.verified{border-color:var(--ok);background:#FBFEFC}
+
+/* stamp */
+.stamp{
+  position:absolute;right:64px;top:50%;transform:translateY(-50%) rotate(-12deg);
+  border:2.5px solid var(--ok);color:var(--ok);border-radius:8px;
+  font-family:'Fredoka';font-weight:700;font-size:.7rem;letter-spacing:1px;
+  padding:3px 8px;background:rgba(228,245,236,.9);pointer-events:none;
+  animation:stampin .25s ease-out;
+}
+@keyframes stampin{
+  0%{transform:translateY(-50%) rotate(-12deg) scale(2.2);opacity:0}
+  100%{transform:translateY(-50%) rotate(-12deg) scale(1);opacity:1}
+}
+.vbtn{
+  border:2px solid var(--ok);background:var(--card);color:var(--ok);
+  border-radius:12px;font-family:'Fredoka';font-weight:600;font-size:.78rem;
+  padding:9px 11px;cursor:pointer;flex-shrink:0;
+}
+.vbtn.undone{border-color:var(--line);color:var(--muted)}
+
+/* footer bar */
+.bar{
+  position:fixed;bottom:0;left:0;right:0;background:var(--card);
+  border-top:2px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+}
+.bar .inner{max-width:520px;margin:0 auto;display:flex;gap:10px}
+.bigbtn{
+  flex:1;border:none;border-radius:14px;font-family:'Fredoka';font-weight:600;
+  font-size:1rem;padding:14px;cursor:pointer;color:#fff;background:var(--ink);
+}
+.bigbtn.exit{background:var(--ok)}
+.motto{text-align:center;font-size:.72rem;color:var(--muted);font-weight:800;margin-top:6px;letter-spacing:.3px}
+
+/* parent banner */
+.pbanner{
+  background:var(--ok-soft);border:2px dashed var(--ok);border-radius:var(--r);
+  padding:10px 14px;margin-bottom:14px;font-size:.82rem;font-weight:800;color:var(--ok);
+  display:none;
+}
+body.parent .pbanner{display:block}
+
+/* modal */
+.overlay{
+  position:fixed;inset:0;background:rgba(23,48,59,.55);display:none;
+  align-items:flex-end;justify-content:center;z-index:50;
+}
+.overlay.show{display:flex}
+.modal{
+  background:var(--card);border-radius:22px 22px 0 0;width:100%;max-width:520px;
+  padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto;
+}
+.modal h3{font-size:1.15rem;margin-bottom:12px}
+.pininput{
+  width:100%;font-size:1.6rem;text-align:center;letter-spacing:12px;
+  border:2px solid var(--line);border-radius:14px;padding:12px;font-family:'Fredoka';
+}
+.mrow{display:flex;gap:10px;margin-top:14px}
+.mbtn{flex:1;border-radius:12px;border:2px solid var(--line);background:var(--card);
+  font-family:'Fredoka';font-weight:600;font-size:.95rem;padding:12px;cursor:pointer;color:var(--ink)}
+.mbtn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.err{color:var(--danger);font-size:.8rem;font-weight:800;text-align:center;margin-top:8px;min-height:1em}
+
+/* settings */
+.set-item{border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.set-item .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.set-item input[type=text],.set-item input[type=number]{
+  border:2px solid var(--line);border-radius:8px;padding:6px 8px;font-family:'Nunito';
+  font-weight:700;font-size:.85rem;width:100%;
+}
+.set-item .grid{display:grid;grid-template-columns:1fr 90px;gap:8px;margin-top:8px}
+.dow{display:flex;gap:4px;margin-top:8px}
+.dow button{
+  flex:1;border:2px solid var(--line);background:var(--card);border-radius:8px;
+  font-size:.68rem;font-weight:800;padding:6px 0;cursor:pointer;color:var(--muted);
+}
+.dow button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.del{border:none;background:none;color:var(--danger);font-weight:800;font-size:.75rem;cursor:pointer}
+.addbtn{width:100%;border:2px dashed var(--line);background:none;border-radius:12px;
+  padding:11px;font-family:'Fredoka';font-weight:600;color:var(--muted);cursor:pointer;margin-top:4px}
+.sethead{font-size:.75rem;font-weight:800;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.6px;margin:16px 0 8px}
+.empty{color:var(--muted);font-size:.85rem;font-weight:700;text-align:center;padding:18px 0}
+
+.savedflash{
+  position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ok);
+  color:#fff;font-family:'Fredoka';font-weight:600;padding:8px 18px;border-radius:20px;
+  font-size:.85rem;z-index:99;display:none;
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="savedflash" id="flash">✓</div>
+
+<div class="wrap">
+  <header>
+    <div class="hleft">
+      <h1 id="t-title">Chore Chart</h1>
+      <div class="sub" id="t-date"></div>
+    </div>
+    <div class="hbtns">
+      <button class="iconbtn" id="langbtn" onclick="toggleLang()">ES</button>
+      <button class="iconbtn" onclick="openSettings()">⚙</button>
+    </div>
+  </header>
+
+  <div class="pbanner" id="pbanner"></div>
+
+  <div class="wknav">
+    <button id="wkprev" onclick="shiftWeek(-1)">&#9664;</button>
+    <span class="wklabel" id="wklabel" onclick="goToday()"></span>
+    <button id="wknext" onclick="shiftWeek(1)" disabled>&#9654;</button>
+  </div>
+  <div class="week" id="weekstrip"></div>
+  <div class="othday" id="othday"></div>
+
+  <div class="pay">
+    <div class="row1">
+      <span class="lbl" id="t-earned">Earned this week</span>
+      <span class="amt" id="earnedAmt">$0.00</span>
+    </div>
+    <div class="split">
+      <div class="chip"><span id="t-spend">SPEND</span><b id="spendAmt">$0</b></div>
+      <div class="chip"><span id="t-save">SAVE</span><b id="saveAmt">$0</b></div>
+      <div class="chip"><span id="t-give">GIVE</span><b id="giveAmt">$0</b></div>
+    </div>
+    <div class="note" id="t-paynote"></div>
+    <div class="payrow">
+      <button class="paybtn" onclick="openMoney()">&#128055; <span id="t-money">Mi dinero</span></button>
+      <button class="paybtn primary" id="payweekbtn" onclick="payWeek()" style="display:none"></button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span id="t-family">Family jobs</span> <span class="tag free" id="t-freetag">Not paid — we're a team</span></h2>
+    <div id="familyList"></div>
+  </div>
+
+  <div class="sec">
+    <h2><span id="t-paid">Paid jobs</span> <span class="tag paid" id="t-paidtag">Earn money</span></h2>
+    <div id="paidList"></div>
+  </div>
+</div>
+
+<div class="bar">
+  <div class="inner">
+    <button class="bigbtn" id="nightbtn" onclick="nightCheck()">🌙 Night check</button>
+  </div>
+  <div class="motto" id="t-motto">WORK BEFORE PLAY</div>
+</div>
+
+<!-- PIN modal -->
+<div class="overlay" id="pinOverlay">
+  <div class="modal">
+    <h3 id="t-pintitle">Parent PIN</h3>
+    <input class="pininput" id="pinField" type="tel" inputmode="numeric" maxlength="4" placeholder="••••">
+    <div class="err" id="pinErr"></div>
+    <div class="mrow">
+      <button class="mbtn" onclick="closePin()" id="t-cancel">Cancel</button>
+      <button class="mbtn primary" onclick="checkPin()" id="t-enter">Enter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Money modal -->
+<div class="overlay" id="moneyOverlay">
+  <div class="modal">
+    <h3 id="t-moneytitle">Mi dinero</h3>
+    <div class="mjars">
+      <div class="mjar"><span class="jl" id="t-mj1">GASTAR</span><b id="mSpend">$0.00</b></div>
+      <div class="mjar"><span class="jl" id="t-mj2">AHORRAR</span><b id="mSave">$0.00</b></div>
+      <div class="mjar"><span class="jl" id="t-mj3">DAR</span><b id="mGive">$0.00</b></div>
+    </div>
+    <div class="mtotal" id="mTotal"></div>
+    <div id="spendForm" style="display:none">
+      <div class="sethead" id="t-sh-spend">Registrar gasto</div>
+      <div class="spendgrid">
+        <select id="mjarSel">
+          <option value="spend" id="t-op1">Gastar</option>
+          <option value="save" id="t-op2">Ahorrar</option>
+          <option value="give" id="t-op3">Dar</option>
+        </select>
+        <input type="number" id="mAmt" step="0.25" min="0" placeholder="$">
+      </div>
+      <input type="text" id="mNote" placeholder="" style="width:100%;border:2px solid var(--line);border-radius:8px;padding:8px;font-family:'Nunito';font-weight:700;font-size:.85rem;margin-bottom:8px">
+      <button class="mbtn" style="width:100%" onclick="recordSpend()" id="t-spendbtn">&#8722; Registrar</button>
+      <div class="err" id="mErr"></div>
+    </div>
+    <div class="sethead" id="t-sh-hist">Historial</div>
+    <div id="txList"></div>
+    <div class="mrow"><button class="mbtn primary" onclick="closeMoney()" id="t-mclose">Cerrar</button></div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="overlay" id="setOverlay">
+  <div class="modal">
+    <h3 id="t-settitle">Settings</h3>
+    <div class="sethead" id="t-sh-family">Family jobs (unpaid)</div>
+    <div id="setFamily"></div>
+    <button class="addbtn" onclick="addChore('family')" id="t-addf">+ Add family job</button>
+    <div class="sethead" id="t-sh-paid">Paid jobs</div>
+    <div id="setPaid"></div>
+    <button class="addbtn" onclick="addChore('paid')" id="t-addp">+ Add paid job</button>
+    <div class="sethead" id="t-sh-pin">Parent PIN</div>
+    <div class="set-item"><input type="text" id="pinSet" maxlength="4" inputmode="numeric"></div>
+    <div class="mrow">
+      <button class="mbtn" onclick="closeSettings(false)" id="t-scancel">Cancel</button>
+      <button class="mbtn primary" onclick="closeSettings(true)" id="t-ssave">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= i18n ================= */
+const STR = {
+  en:{title:"Chore Chart",earned:"Earned this week",spend:"SPEND",save:"SAVE",give:"GIVE",
+    family:"Family jobs",freetag:"Not paid — we're a team",paid:"Paid jobs",paidtag:"Earn money",
+    motto:"WORK BEFORE PLAY",night:"🌙 Night check",exitnight:"✓ Done — close the day",
+    pintitle:"Parent PIN",cancel:"Cancel",enter:"Enter",badpin:"Wrong PIN, try again",
+    pbanner:"Parent mode — tap Verify on each job that was really done. Payday only counts verified jobs.",
+    settitle:"Settings",shfamily:"Family jobs (unpaid)",shpaid:"Paid jobs",shpin:"Parent PIN",
+    addf:"+ Add family job",addp:"+ Add paid job",scancel:"Cancel",ssave:"Save",
+    verify:"Verify",verified:"OK",stamp:"✓ VERIFIED",delete:"Delete",
+    newchore:"New job",days:["S","M","T","W","T","F","S"],
+    dnames:["SUN","MON","TUE","WED","THU","FRI","SAT"],
+    paynote:"Payday: Saturday. Only parent-verified jobs count.",
+    payday:"🎉 PAYDAY! Count it out in cash today.",
+    nothing:"Nothing scheduled — free day!",saved:"Saved ✓",thisweek:"This week",othday:"Viewing another day — chores can only be checked off today",othdayParent:"Parent mode — you can verify this day",
+    money:"My money",payweek:"&#128181; Pay this week",weekpaid:"&#10003; Week paid",
+    moneytitle:"My money",total:"Total",shspend:"Record spending (parent)",shhist:"History",
+    mclose:"Close",spendbtn:"&#8722; Record",txpay:"Weekly pay",notx:"No activity yet",
+    jars:{spend:"Spend",save:"Save",give:"Give"},notenote:"What was it for?",badamt:"Enter a valid amount",nofunds:"Not enough in that jar"},
+  es:{title:"Tabla de Tareas",earned:"Ganado esta semana",spend:"GASTAR",save:"AHORRAR",give:"DAR",
+    family:"Tareas de familia",freetag:"Sin pago — somos un equipo",paid:"Tareas pagadas",paidtag:"Gana dinero",
+    motto:"PRIMERO EL TRABAJO, DESPUÉS EL JUEGO",night:"🌙 Revisión de noche",exitnight:"✓ Listo — cerrar el día",
+    pintitle:"PIN de padres",cancel:"Cancelar",enter:"Entrar",badpin:"PIN incorrecto, intenta otra vez",
+    pbanner:"Modo padre — toca Verificar en cada tarea que de verdad se hizo. El pago solo cuenta tareas verificadas.",
+    settitle:"Ajustes",shfamily:"Tareas de familia (sin pago)",shpaid:"Tareas pagadas",shpin:"PIN de padres",
+    addf:"+ Agregar tarea de familia",addp:"+ Agregar tarea pagada",scancel:"Cancelar",ssave:"Guardar",
+    verify:"Verificar",verified:"OK",stamp:"✓ VERIFICADO",delete:"Borrar",
+    newchore:"Nueva tarea",days:["D","L","M","M","J","V","S"],
+    dnames:["DOM","LUN","MAR","MIÉ","JUE","VIE","SÁB"],
+    paynote:"Día de pago: sábado. Solo cuentan las tareas verificadas por papá o mamá.",
+    payday:"🎉 ¡DÍA DE PAGO! Cuenta el dinero en efectivo hoy.",
+    nothing:"Nada programado — ¡día libre!",saved:"Guardado ✓",thisweek:"Esta semana",othday:"Estás viendo otro día — las tareas solo se marcan el día de hoy",othdayParent:"Modo padre — puedes verificar este día",
+    money:"Mi dinero",payweek:"&#128181; Pagar semana",weekpaid:"&#10003; Semana pagada",
+    moneytitle:"Mi dinero",total:"Total",shspend:"Registrar gasto (padre)",shhist:"Historial",
+    mclose:"Cerrar",spendbtn:"&#8722; Registrar",txpay:"Pago semanal",notx:"Todavía no hay movimientos",
+    jars:{spend:"Gastar",save:"Ahorrar",give:"Dar"},notenote:"¿En qué se usó?",badamt:"Pon una cantidad válida",nofunds:"No hay suficiente en ese frasco"}
+};
+
+/* ================= default state ================= */
+const DEFAULT_STATE = {
+  lang:"es", pin:"2629",
+  split:{spend:.5,save:.35,give:.15},
+  chores:[
+    {id:"c1",type:"family",name:{en:"Make your bed",es:"Hacer la cama"},value:0,days:[0,1,2,3,4,5,6]},
+    {id:"c2",type:"family",name:{en:"Clear your plate",es:"Recoger tu plato"},value:0,days:[0,1,2,3,4,5,6]},
+    {id:"c3",type:"family",name:{en:"Tidy your room",es:"Ordenar tu cuarto"},value:0,days:[0,1,2,3,4,5,6]},
+    {id:"c4",type:"family",name:{en:"Laundry in hamper",es:"Ropa sucia al cesto"},value:0,days:[0,1,2,3,4,5,6]},
+    {id:"c5",type:"paid",name:{en:"Take out the trash",es:"Sacar la basura"},value:1.5,days:[1,4]},
+    {id:"c6",type:"paid",name:{en:"Help with dishes",es:"Ayudar con los platos"},value:1.5,days:[2,5]},
+    {id:"c7",type:"paid",name:{en:"Fold laundry",es:"Doblar la ropa"},value:1.5,days:[3]},
+    {id:"c8",type:"paid",name:{en:"Vacuum living room",es:"Pasar la aspiradora"},value:2,days:[6]},
+    {id:"c9",type:"paid",name:{en:"Wipe bathroom counter",es:"Limpiar el lavamanos"},value:1,days:[0]}
+  ],
+  log:{},
+  wallet:{spend:0,save:0,give:0},
+  tx:[],
+  paidWeeks:{}
+};
+
+let S = null;           // state
+let parentMode = false;
+let VIEW_OFF = 0;    // weeks back from current (<= 0)
+let SEL_KEY = null;  // selected day key within viewed week
+let editBuffer = null;  // settings draft
+
+/* ================= storage ================= */
+async function loadState(){
+  try{
+    const r = localStorage.getItem("chorechart-v1");
+    if(r){ S = JSON.parse(r); return; }
+  }catch(e){/* first run */}
+  S = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  saveState();
+}
+function saveState(){
+  try{ localStorage.setItem("chorechart-v1", JSON.stringify(S)); }
+  catch(e){ console.error("save failed",e); }
+}
+
+/* ================= date helpers ================= */
+function dkey(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function today(){ return new Date(); }
+function weekDates(off){
+  off=off||0;
+  const t=today(); const start=new Date(t); start.setDate(t.getDate()-t.getDay()+off*7);
+  return Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return d;});
+}
+function selDate(){
+  if(SEL_KEY){ const p=SEL_KEY.split("-").map(Number); return new Date(p[0],p[1]-1,p[2]); }
+  const wk=weekDates(VIEW_OFF);
+  return VIEW_OFF===0 ? today() : wk[today().getDay()];
+}
+function shiftWeek(n){ VIEW_OFF=Math.min(0,VIEW_OFF+n); SEL_KEY=null; renderAll(); }
+function goToday(){ VIEW_OFF=0; SEL_KEY=null; renderAll(); }
+function entry(dateKey,cid){
+  if(!S.log[dateKey]) S.log[dateKey]={};
+  if(!S.log[dateKey][cid]) S.log[dateKey][cid]={k:false,p:false};
+  return S.log[dateKey][cid];
+}
+function choresFor(dow,type){ return S.chores.filter(c=>c.type===type && c.days.includes(dow)); }
+
+/* ================= i18n apply ================= */
+function T(){ return STR[S.lang]; }
+function applyLang(){
+  const t=T();
+  document.getElementById("t-title").textContent=t.title;
+  document.getElementById("t-earned").textContent=t.earned;
+  document.getElementById("t-spend").textContent=t.spend;
+  document.getElementById("t-save").textContent=t.save;
+  document.getElementById("t-give").textContent=t.give;
+  document.getElementById("t-family").textContent=t.family;
+  document.getElementById("t-freetag").textContent=t.freetag;
+  document.getElementById("t-paid").textContent=t.paid;
+  document.getElementById("t-paidtag").textContent=t.paidtag;
+  document.getElementById("t-motto").textContent=t.motto;
+  document.getElementById("t-pintitle").textContent=t.pintitle;
+  document.getElementById("t-cancel").textContent=t.cancel;
+  document.getElementById("t-enter").textContent=t.enter;
+  document.getElementById("pbanner").textContent=t.pbanner;
+  document.getElementById("t-settitle").textContent=t.settitle;
+  document.getElementById("t-sh-family").textContent=t.shfamily;
+  document.getElementById("t-sh-paid").textContent=t.shpaid;
+  document.getElementById("t-sh-pin").textContent=t.shpin;
+  document.getElementById("t-addf").textContent=t.addf;
+  document.getElementById("t-addp").textContent=t.addp;
+  document.getElementById("t-scancel").textContent=t.scancel;
+  document.getElementById("t-ssave").textContent=t.ssave;
+  document.getElementById("t-money").textContent=t.money;
+  document.getElementById("t-moneytitle").textContent=t.moneytitle;
+  document.getElementById("t-mj1").textContent=t.jars.spend.toUpperCase();
+  document.getElementById("t-mj2").textContent=t.jars.save.toUpperCase();
+  document.getElementById("t-mj3").textContent=t.jars.give.toUpperCase();
+  document.getElementById("t-op1").textContent=t.jars.spend;
+  document.getElementById("t-op2").textContent=t.jars.save;
+  document.getElementById("t-op3").textContent=t.jars.give;
+  document.getElementById("t-sh-spend").textContent=t.shspend;
+  document.getElementById("t-sh-hist").textContent=t.shhist;
+  document.getElementById("t-spendbtn").innerHTML=t.spendbtn;
+  document.getElementById("t-mclose").textContent=t.mclose;
+  document.getElementById("langbtn").textContent = S.lang==="en" ? "ES" : "EN";
+  document.getElementById("nightbtn").textContent = parentMode ? t.exitnight : t.night;
+  const now=today();
+  const isSat = now.getDay()===6 && VIEW_OFF===0;
+  document.getElementById("t-paynote").textContent = isSat ? t.payday : t.paynote;
+  const sd=selDate();
+  document.getElementById("t-date").textContent =
+    t.dnames[sd.getDay()]+" · "+sd.toLocaleDateString(S.lang==="es"?"es-DO":"en-US",{month:"long",day:"numeric"});
+  const wk=weekDates(VIEW_OFF);
+  const lbl=document.getElementById("wklabel");
+  if(VIEW_OFF===0){ lbl.textContent=t.thisweek; }
+  else{
+    const fmt=d=>d.toLocaleDateString(S.lang==="es"?"es-DO":"en-US",{month:"short",day:"numeric"});
+    lbl.textContent=fmt(wk[0])+" \u2013 "+fmt(wk[6]);
+  }
+  document.getElementById("wknext").disabled = VIEW_OFF===0;
+}
+function toggleLang(){ S.lang = S.lang==="en"?"es":"en"; saveState(); renderAll(); }
+
+/* ================= render ================= */
+function renderWeek(){
+  const t=T(); const wk=weekDates(VIEW_OFF); const tk=dkey(today()); const sk=dkey(selDate());
+  const el=document.getElementById("weekstrip"); el.innerHTML="";
+  wk.forEach(d=>{
+    const k=dkey(d); const dow=d.getDay();
+    const list=[...choresFor(dow,"family"),...choresFor(dow,"paid")];
+    let done=0, verified=0;
+    list.forEach(c=>{
+      const e=(S.log[k]&&S.log[k][c.id])||{k:false,p:false};
+      if(e.k)done++; if(e.p)verified++;
+    });
+    let dot="";
+    if(list.length>0 && verified===list.length) dot="all";
+    else if(done>0||verified>0) dot="some";
+    const div=document.createElement("div");
+    div.className="day"+(k===tk?" today":"")+(k===sk?" sel":"");
+    div.setAttribute("data-dsel",k);
+    div.innerHTML=t.days[dow]+'<span class="n">'+d.getDate()+'</span><span class="dot '+dot+'"></span>';
+    el.appendChild(div);
+  });
+}
+
+function earnedFor(off){
+  let earned=0;
+  weekDates(off).forEach(d=>{
+    const k=dkey(d); const dow=d.getDay();
+    choresFor(dow,"paid").forEach(c=>{
+      const e=(S.log[k]&&S.log[k][c.id]);
+      if(e&&e.p) earned+=c.value;
+    });
+  });
+  return Math.round(earned*100)/100;
+}
+function weekKey(off){ return dkey(weekDates(off)[0]); }
+function renderPay(){
+  const t=T();
+  const earned=earnedFor(VIEW_OFF);
+  const f=n=>"$"+n.toFixed(2);
+  const pb=document.getElementById("payweekbtn");
+  const paid=!!S.paidWeeks[weekKey(VIEW_OFF)];
+  if(paid){ pb.style.display="block"; pb.className="paybtn paid"; pb.innerHTML=t.weekpaid; pb.disabled=true; }
+  else if(parentMode && earned>0){ pb.style.display="block"; pb.className="paybtn primary"; pb.innerHTML=t.payweek; pb.disabled=false; }
+  else pb.style.display="none";
+  document.getElementById("earnedAmt").textContent=f(earned);
+  document.getElementById("spendAmt").textContent=f(earned*S.split.spend);
+  document.getElementById("saveAmt").textContent=f(earned*S.split.save);
+  document.getElementById("giveAmt").textContent=f(earned*S.split.give);
+}
+
+function choreRow(c,e,tk,isToday){
+  const t=T();
+  const div=document.createElement("div");
+  div.className="chore"+(e.p?" verified":e.k?" kid-done":"");
+  const kidLabel = e.k ? "✓" : "";
+  const lock = (e.p || !isToday) ? 'disabled' : '';
+  let inner='<button class="kidbox'+(e.k?" done":"")+'" data-cid="'+c.id+'" '+lock+'>'+kidLabel+'</button>';
+  inner+='<div class="info"><div class="name">'+esc(c.name[S.lang])+'</div>';
+  inner+='<div class="val">'+(c.type==="paid"?'<b>+$'+c.value.toFixed(2)+'</b>':'&nbsp;')+'</div></div>';
+  if(e.p) inner+='<div class="stamp">'+t.stamp+'</div>';
+  if(parentMode){
+    inner+='<button class="vbtn'+(e.p?'':' undone')+'" data-vcid="'+c.id+'">'+(e.p?t.verified:t.verify)+'</button>';
+  }
+  div.innerHTML=inner;
+  return div;
+}
+function esc(s){ const d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+
+function renderLists(){
+  const t=T(); const d=selDate(); const dow=d.getDay(); const tk=dkey(d);
+  const isToday = tk===dkey(today());
+  const ob=document.getElementById("othday");
+  if(!isToday){ ob.style.display="block"; ob.textContent = parentMode ? t.othdayParent : t.othday; }
+  else ob.style.display="none";
+  const fl=document.getElementById("familyList"); fl.innerHTML="";
+  const pl=document.getElementById("paidList"); pl.innerHTML="";
+  const fam=choresFor(dow,"family"), pd=choresFor(dow,"paid");
+  if(fam.length===0) fl.innerHTML='<div class="empty">'+t.nothing+'</div>';
+  fam.forEach(c=>fl.appendChild(choreRow(c,entry(tk,c.id),tk,isToday)));
+  if(pd.length===0) pl.innerHTML='<div class="empty">'+t.nothing+'</div>';
+  pd.forEach(c=>pl.appendChild(choreRow(c,entry(tk,c.id),tk,isToday)));
+}
+
+function renderAll(){
+  document.body.classList.toggle("parent",parentMode);
+  applyLang(); renderWeek(); renderPay(); renderLists();
+}
+
+/* ================= interactions ================= */
+document.addEventListener("click",ev=>{
+  const dy=ev.target.closest("[data-dsel]");
+  if(dy){ SEL_KEY=dy.getAttribute("data-dsel"); renderAll(); return; }
+  const kb=ev.target.closest("[data-cid]");
+  if(kb){
+    const tk=dkey(selDate());
+    if(tk!==dkey(today())) return;   // kid can only mark today
+    const cid=kb.getAttribute("data-cid");
+    const e=entry(tk,cid);
+    if(!e.p){ e.k=!e.k; saveState(); renderAll(); }
+    return;
+  }
+  const vb=ev.target.closest("[data-vcid]");
+  if(vb && parentMode){
+    const cid=vb.getAttribute("data-vcid"); const tk=dkey(selDate());
+    const e=entry(tk,cid);
+    e.p=!e.p; if(e.p) e.k=true;
+    saveState(); renderAll();
+  }
+});
+
+/* ================= parent mode / PIN ================= */
+let PIN_NEXT=null; // "parent" | "settings"
+function askPin(next){
+  PIN_NEXT=next;
+  document.getElementById("pinField").value="";
+  document.getElementById("pinErr").textContent="";
+  document.getElementById("pinOverlay").classList.add("show");
+  setTimeout(()=>document.getElementById("pinField").focus(),100);
+}
+function nightCheck(){
+  if(parentMode){ parentMode=false; renderAll(); flash(); return; }
+  askPin("parent");
+}
+function closePin(){ document.getElementById("pinOverlay").classList.remove("show"); PIN_NEXT=null; }
+function checkPin(){
+  const v=(document.getElementById("pinField").value||"").replace(/\D/g,"").trim();
+  if(v===String(S.pin).trim()){
+    const next=PIN_NEXT; closePin();
+    if(next==="settings"){ _openSettings(); }
+    else{ parentMode=true; renderAll(); }
+  }
+  else{ document.getElementById("pinErr").textContent=T().badpin; document.getElementById("pinField").value=""; }
+}
+document.getElementById("pinField").addEventListener("keydown",e=>{ if(e.key==="Enter") checkPin(); });
+
+function flash(){
+  const f=document.getElementById("flash"); f.textContent=T().saved;
+  f.style.display="block"; setTimeout(()=>f.style.display="none",1200);
+}
+
+/* ================= money / budget ================= */
+function jarSplit(earned){
+  const cents=Math.round(earned*100);
+  const sp=Math.round(cents*S.split.spend), sv=Math.round(cents*S.split.save);
+  return {spend:sp/100, save:sv/100, give:(cents-sp-sv)/100};
+}
+function payWeek(){
+  const wkKey=weekKey(VIEW_OFF);
+  if(S.paidWeeks[wkKey]) return;
+  const earned=earnedFor(VIEW_OFF);
+  if(earned<=0) return;
+  const j=jarSplit(earned);
+  S.wallet.spend=Math.round((S.wallet.spend+j.spend)*100)/100;
+  S.wallet.save=Math.round((S.wallet.save+j.save)*100)/100;
+  S.wallet.give=Math.round((S.wallet.give+j.give)*100)/100;
+  S.paidWeeks[wkKey]=true;
+  S.tx.unshift({d:dkey(today()),type:"pay",amt:earned,note:wkKey});
+  saveState(); renderAll(); flash(); openMoney();
+}
+function openMoney(){ renderMoney(); document.getElementById("moneyOverlay").classList.add("show"); }
+function closeMoney(){ document.getElementById("moneyOverlay").classList.remove("show"); }
+function recordSpend(){
+  const t=T();
+  const jar=document.getElementById("mjarSel").value;
+  const amt=Math.round((parseFloat(document.getElementById("mAmt").value)||0)*100)/100;
+  const note=document.getElementById("mNote").value.trim();
+  const err=document.getElementById("mErr");
+  if(amt<=0){ err.textContent=t.badamt; return; }
+  if(S.wallet[jar]<amt){ err.textContent=t.nofunds; return; }
+  err.textContent="";
+  S.wallet[jar]=Math.round((S.wallet[jar]-amt)*100)/100;
+  S.tx.unshift({d:dkey(today()),type:"out",jar:jar,amt:amt,note:note});
+  document.getElementById("mAmt").value=""; document.getElementById("mNote").value="";
+  saveState(); renderMoney(); flash();
+}
+function renderMoney(){
+  const t=T(); const f=n=>"$"+n.toFixed(2);
+  document.getElementById("mSpend").textContent=f(S.wallet.spend);
+  document.getElementById("mSave").textContent=f(S.wallet.save);
+  document.getElementById("mGive").textContent=f(S.wallet.give);
+  const tot=S.wallet.spend+S.wallet.save+S.wallet.give;
+  document.getElementById("mTotal").textContent=t.total+": "+f(Math.round(tot*100)/100);
+  document.getElementById("spendForm").style.display=parentMode?"block":"none";
+  document.getElementById("mNote").placeholder=t.notenote;
+  const host=document.getElementById("txList"); host.innerHTML="";
+  if(S.tx.length===0){ host.innerHTML='<div class="empty">'+t.notx+'</div>'; return; }
+  S.tx.slice(0,40).forEach(x=>{
+    const row=document.createElement("div"); row.className="tx";
+    const lbl = x.type==="pay" ? t.txpay : (t.jars[x.jar]+(x.note?" · "+esc(x.note):""));
+    const cls = x.type==="pay" ? "in" : "out";
+    const sign = x.type==="pay" ? "+" : "&#8722;";
+    row.innerHTML='<span class="td">'+x.d.slice(5)+'</span><span class="tn">'+lbl+'</span><span class="ta '+cls+'">'+sign+"$"+x.amt.toFixed(2)+'</span>';
+    host.appendChild(row);
+  });
+}
+
+/* ================= settings ================= */
+function openSettings(){
+  if(parentMode){ _openSettings(); return; }   // already authenticated
+  askPin("settings");
+}
+function _openSettings(){
+  editBuffer=JSON.parse(JSON.stringify(S.chores));
+  document.getElementById("pinSet").value=S.pin;
+  renderSettings();
+  document.getElementById("setOverlay").classList.add("show");
+}
+function renderSettings(){
+  const t=T();
+  ["family","paid"].forEach(type=>{
+    const host=document.getElementById(type==="family"?"setFamily":"setPaid");
+    host.innerHTML="";
+    editBuffer.filter(c=>c.type===type).forEach(c=>{
+      const div=document.createElement("div"); div.className="set-item";
+      let html='<div class="top">';
+      html+='<input type="text" value="'+esc(c.name[S.lang])+'" data-ename="'+c.id+'">';
+      html+='<button class="del" data-edel="'+c.id+'">'+t.delete+'</button></div>';
+      if(type==="paid"){
+        html+='<div class="grid"><span style="font-size:.75rem;font-weight:800;color:var(--muted);align-self:center">$ / '+(S.lang==="es"?"vez":"time")+'</span>';
+        html+='<input type="text" inputmode="decimal" autocomplete="off" value="'+c.value.toFixed(2)+'" data-eval="'+c.id+'"></div>';
+      }
+      html+='<div class="dow">'+t.days.map((d,i)=>
+        '<button data-edow="'+c.id+'-'+i+'" class="'+(c.days.includes(i)?"on":"")+'">'+d+'</button>'
+      ).join("")+'</div>';
+      div.innerHTML=html;
+      host.appendChild(div);
+    });
+  });
+}
+document.getElementById("setOverlay").addEventListener("click",ev=>{
+  const dow=ev.target.closest("[data-edow]");
+  if(dow){
+    const [cid,i]=dow.getAttribute("data-edow").split("-");
+    const c=editBuffer.find(x=>x.id===cid); const idx=parseInt(i);
+    const p=c.days.indexOf(idx);
+    if(p>=0) c.days.splice(p,1); else c.days.push(idx);
+    renderSettings(); return;
+  }
+  const del=ev.target.closest("[data-edel]");
+  if(del){
+    const cid=del.getAttribute("data-edel");
+    editBuffer=editBuffer.filter(x=>x.id!==cid);
+    renderSettings(); return;
+  }
+});
+function _setEdit(ev){
+  const n=ev.target.getAttribute("data-ename");
+  if(n){ const c=editBuffer.find(x=>x.id===n); if(c){ c.name.en=ev.target.value; c.name.es=ev.target.value; } return; }
+  const v=ev.target.getAttribute("data-eval");
+  if(v){
+    const c=editBuffer.find(x=>x.id===v); if(!c) return;
+    const clean=ev.target.value.replace(",",".").replace(/[^0-9.]/g,"");
+    const num=parseFloat(clean);
+    c.value = isFinite(num)&&num>=0 ? Math.round(num*100)/100 : 0;
+  }
+}
+document.getElementById("setOverlay").addEventListener("input",_setEdit);
+document.getElementById("setOverlay").addEventListener("change",_setEdit);
+function addChore(type){
+  const t=T();
+  editBuffer.push({
+    id:"c"+Date.now(),type:type,
+    name:{en:t.newchore,es:t.newchore},
+    value:type==="paid"?1:0,
+    days:type==="family"?[0,1,2,3,4,5,6]:[]
+  });
+  renderSettings();
+}
+function closeSettings(save){
+  if(save){
+    S.chores=editBuffer;
+    const p=(document.getElementById("pinSet").value||"").replace(/\D/g,"");
+    if(/^\d{4}$/.test(p)) S.pin=p;
+    saveState(); flash();
+  }
+  document.getElementById("setOverlay").classList.remove("show");
+  renderAll();
+}
+
+/* ================= boot ================= */
+(async function(){
+  await loadState();
+  if(S.pinV!==2){ S.pin="2629"; S.pinV=2; saveState(); }
+  if(!S.wallet) S.wallet={spend:0,save:0,give:0};
+  if(!S.tx) S.tx=[];
+  if(!S.paidWeeks) S.paidWeeks={};
+  renderAll();
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>
