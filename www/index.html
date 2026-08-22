@@ -217,6 +217,8 @@ body.parent .pbanner{display:block}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <div class="savedflash" id="flash">✓</div>
@@ -341,6 +343,22 @@ body.parent .pbanner{display:block}
 </div>
 
 <script>
+/* ================= cloud sync ================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyBUdny5OczAmm4xO5tj34NTDKW0wYSYA6Y",
+  authDomain: "tareas-leah-chores.firebaseapp.com",
+  projectId: "tareas-leah-chores",
+  storageBucket: "tareas-leah-chores.firebasestorage.app",
+  messagingSenderId: "29060484381",
+  appId: "1:29060484381:web:2a7f3d27d81bf6f8a3e5f4"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+try{ db.enablePersistence({synchronizeTabs:true}); }catch(e){ /* multiple tabs or unsupported browser */ }
+const FAMILY_ID = "a0d1cd34793019e41f73b78527cf52cd";
+const familyDocRef = db.collection("families").doc(FAMILY_ID);
+let applyingRemote = false;
+
 /* ================= i18n ================= */
 const STR = {
   en:{title:"Chore Chart",earned:"Earned this week",spend:"SPEND",save:"SAVE",give:"GIVE",
@@ -410,14 +428,37 @@ let editBuffer = null;  // settings draft
 async function loadState(){
   try{
     const r = localStorage.getItem("chorechart-v1");
-    if(r){ S = JSON.parse(r); return; }
+    if(r){ S = JSON.parse(r); }
   }catch(e){/* first run */}
-  S = JSON.parse(JSON.stringify(DEFAULT_STATE));
-  saveState();
+  if(!S){ S = JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+
+  try{
+    const snap = await familyDocRef.get();
+    if(snap.exists && snap.data().state){
+      S = snap.data().state;
+      localStorage.setItem("chorechart-v1", JSON.stringify(S));
+    }else{
+      await familyDocRef.set({state:S, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
+    }
+  }catch(e){ console.error("initial cloud sync failed", e); /* offline: keep local/default state */ }
+
+  familyDocRef.onSnapshot(function(snap){
+    if(applyingRemote) return;
+    if(snap.exists && snap.data().state){
+      applyingRemote = true;
+      S = snap.data().state;
+      try{ localStorage.setItem("chorechart-v1", JSON.stringify(S)); }catch(e){}
+      renderAll();
+      applyingRemote = false;
+    }
+  }, function(err){ console.error("cloud sync error", err); });
 }
 function saveState(){
   try{ localStorage.setItem("chorechart-v1", JSON.stringify(S)); }
   catch(e){ console.error("save failed",e); }
+  if(applyingRemote) return;
+  familyDocRef.set({state:S, updatedAt: firebase.firestore.FieldValue.serverTimestamp()})
+    .catch(function(e){ console.error("cloud save failed",e); });
 }
 
 /* ================= date helpers ================= */

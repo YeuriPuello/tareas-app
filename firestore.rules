@@ -1,0 +1,8 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /families/{familyId} {
+      allow read, write: if familyId == "a0d1cd34793019e41f73b78527cf52cd";
+    }
+  }
+}
