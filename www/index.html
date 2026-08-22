@@ -293,6 +293,36 @@ body.parent .pbanner{display:block}
   </div>
 </div>
 
+<!-- Family setup modal -->
+<div class="overlay" id="setupOverlay">
+  <div class="modal">
+    <h3 id="t-setup-title">Set up your family</h3>
+    <p id="t-setup-desc" style="font-size:.82rem;color:var(--muted);font-weight:700;margin-bottom:14px">Create a new chore chart, or join one already set up on another phone.</p>
+    <button class="mbtn primary" style="width:100%" onclick="startCreateFamily()" id="t-setup-create">Create new family</button>
+    <div style="text-align:center;margin:14px 0;font-size:.78rem;font-weight:800;color:var(--muted)" id="t-setup-or">— or —</div>
+    <input class="pininput" style="letter-spacing:6px;font-size:1.3rem;text-transform:uppercase" id="joinCodeField" maxlength="6" placeholder="CODE" autocapitalize="characters">
+    <div class="err" id="setupErr"></div>
+    <div class="mrow">
+      <button class="mbtn primary" style="width:100%" onclick="startJoinFamily()" id="t-setup-join">Join with code</button>
+    </div>
+    <div class="mrow" id="setupCancelRow" style="display:none">
+      <button class="mbtn" style="width:100%" onclick="cancelFamilySetup()" id="t-setup-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Family code created confirmation -->
+<div class="overlay" id="codeCreatedOverlay">
+  <div class="modal">
+    <h3 id="t-codecreated-title">Your family code</h3>
+    <div class="pininput" style="letter-spacing:6px;font-size:1.6rem;background:var(--paper)" id="codeCreatedValue"></div>
+    <p style="font-size:.8rem;color:var(--muted);font-weight:700;margin:12px 0" id="t-codecreated-desc">Enter this code on your other phone to keep them in sync. Find it again anytime in Settings.</p>
+    <div class="mrow">
+      <button class="mbtn primary" style="width:100%" onclick="closeCodeCreated()" id="t-codecreated-ok">Got it</button>
+    </div>
+  </div>
+</div>
+
 <!-- Money modal -->
 <div class="overlay" id="moneyOverlay">
   <div class="modal">
@@ -335,6 +365,11 @@ body.parent .pbanner{display:block}
     <button class="addbtn" onclick="addChore('paid')" id="t-addp">+ Add paid job</button>
     <div class="sethead" id="t-sh-pin">Parent PIN</div>
     <div class="set-item"><input type="text" id="pinSet" maxlength="4" inputmode="numeric"></div>
+    <div class="sethead" id="t-sh-familycode">Family code</div>
+    <div class="set-item" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <span id="familyCodeDisplay" style="font-family:'Fredoka';font-weight:700;letter-spacing:3px;font-size:1rem"></span>
+      <button class="mbtn" style="flex:0 0 auto;padding:8px 12px" onclick="switchFamily()" id="t-switchfamily">Change</button>
+    </div>
     <div class="mrow">
       <button class="mbtn" onclick="closeSettings(false)" id="t-scancel">Cancel</button>
       <button class="mbtn primary" onclick="closeSettings(true)" id="t-ssave">Save</button>
@@ -355,9 +390,79 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 try{ db.enablePersistence({synchronizeTabs:true}); }catch(e){ /* multiple tabs or unsupported browser */ }
-const FAMILY_ID = "a0d1cd34793019e41f73b78527cf52cd";
-const familyDocRef = db.collection("families").doc(FAMILY_ID);
 let applyingRemote = false;
+
+/* ================= family setup ================= */
+const LEGACY_FAMILY_ID = "a0d1cd34793019e41f73b78527cf52cd";
+const FAMILY_CODE_KEY = "chorechart-family-code";
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+let FAMILY_ID = null;
+let familyDocRef = null;
+
+function detectLang(){ return (navigator.language||"en").toLowerCase().startsWith("es") ? "es" : "en"; }
+function L(){ return STR[(typeof S!=="undefined" && S && S.lang) ? S.lang : detectLang()]; }
+function generateFamilyCode(){
+  let s="";
+  for(let i=0;i<6;i++) s+=CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)];
+  return s;
+}
+function setFamily(code){
+  FAMILY_ID = code;
+  familyDocRef = db.collection("families").doc(FAMILY_ID);
+  localStorage.setItem(FAMILY_CODE_KEY, FAMILY_ID);
+}
+function applySetupStrings(){
+  const t=L();
+  document.getElementById("t-setup-title").textContent=t.setuptitle;
+  document.getElementById("t-setup-desc").textContent=t.setupdesc;
+  document.getElementById("t-setup-create").textContent=t.setupcreate;
+  document.getElementById("t-setup-or").textContent=t.setupor;
+  document.getElementById("t-setup-join").textContent=t.setupjoin;
+  document.getElementById("t-setup-cancel").textContent=t.setupcancel;
+  document.getElementById("joinCodeField").placeholder=t.setupcodeph;
+  document.getElementById("t-codecreated-title").textContent=t.codecreatedtitle;
+  document.getElementById("t-codecreated-desc").textContent=t.codecreateddesc;
+  document.getElementById("t-codecreated-ok").textContent=t.codecreatedok;
+}
+function showFamilySetup(){
+  applySetupStrings();
+  document.getElementById("setupOverlay").classList.add("show");
+}
+function cancelFamilySetup(){
+  document.getElementById("setupOverlay").classList.remove("show");
+}
+function switchFamily(){
+  document.getElementById("setOverlay").classList.remove("show");
+  document.getElementById("joinCodeField").value="";
+  document.getElementById("setupErr").textContent="";
+  document.getElementById("setupCancelRow").style.display="block";
+  showFamilySetup();
+}
+function startCreateFamily(){
+  const code = generateFamilyCode();
+  setFamily(code);
+  document.getElementById("setupOverlay").classList.remove("show");
+  document.getElementById("codeCreatedValue").textContent = code;
+  document.getElementById("codeCreatedOverlay").classList.add("show");
+  bootApp();
+}
+function closeCodeCreated(){
+  document.getElementById("codeCreatedOverlay").classList.remove("show");
+}
+async function startJoinFamily(){
+  const raw = (document.getElementById("joinCodeField").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const errEl = document.getElementById("setupErr");
+  if(raw.length!==6){ errEl.textContent = L().setupbadcode; return; }
+  const candidateRef = db.collection("families").doc(raw);
+  try{
+    const snap = await candidateRef.get();
+    if(!snap.exists){ errEl.textContent = L().setupnotfound; return; }
+  }catch(e){ /* offline: allow joining anyway, will confirm once back online */ }
+  errEl.textContent="";
+  setFamily(raw);
+  document.getElementById("setupOverlay").classList.remove("show");
+  bootApp();
+}
 
 /* ================= i18n ================= */
 const STR = {
@@ -377,7 +482,13 @@ const STR = {
     money:"My money",payweek:"&#128181; Pay this week",weekpaid:"&#10003; Week paid",
     moneytitle:"My money",total:"Total",shspend:"Record spending (parent)",shhist:"History",
     mclose:"Close",spendbtn:"&#8722; Record",txpay:"Weekly pay",notx:"No activity yet",
-    jars:{spend:"Spend",save:"Save",give:"Give"},notenote:"What was it for?",badamt:"Enter a valid amount",nofunds:"Not enough in that jar"},
+    jars:{spend:"Spend",save:"Save",give:"Give"},notenote:"What was it for?",badamt:"Enter a valid amount",nofunds:"Not enough in that jar",
+    setuptitle:"Set up your family",setupdesc:"Create a new chore chart, or join one already set up on another phone.",
+    setupcreate:"Create new family",setupor:"— or —",setupjoin:"Join with code",setupcodeph:"CODE",
+    setupbadcode:"Enter the 6-character code",setupnotfound:"No family found with that code — check it, or create a new one",
+    setupcancel:"Cancel",codecreatedtitle:"Your family code",
+    codecreateddesc:"Enter this code on your other phone to keep them in sync. Find it again anytime in Settings.",
+    codecreatedok:"Got it",shfamilycode:"Family code",switchfamily:"Change"},
   es:{title:"Tabla de Tareas",earned:"Ganado esta semana",spend:"GASTAR",save:"AHORRAR",give:"DAR",
     family:"Tareas de familia",freetag:"Sin pago — somos un equipo",paid:"Tareas pagadas",paidtag:"Gana dinero",
     motto:"PRIMERO EL TRABAJO, DESPUÉS EL JUEGO",night:"🌙 Revisión de noche",exitnight:"✓ Listo — cerrar el día",
@@ -394,7 +505,13 @@ const STR = {
     money:"Mi dinero",payweek:"&#128181; Pagar semana",weekpaid:"&#10003; Semana pagada",
     moneytitle:"Mi dinero",total:"Total",shspend:"Registrar gasto (padre)",shhist:"Historial",
     mclose:"Cerrar",spendbtn:"&#8722; Registrar",txpay:"Pago semanal",notx:"Todavía no hay movimientos",
-    jars:{spend:"Gastar",save:"Ahorrar",give:"Dar"},notenote:"¿En qué se usó?",badamt:"Pon una cantidad válida",nofunds:"No hay suficiente en ese frasco"}
+    jars:{spend:"Gastar",save:"Ahorrar",give:"Dar"},notenote:"¿En qué se usó?",badamt:"Pon una cantidad válida",nofunds:"No hay suficiente en ese frasco",
+    setuptitle:"Configura tu familia",setupdesc:"Crea una tabla de tareas nueva, o únete a una ya configurada en otro teléfono.",
+    setupcreate:"Crear familia nueva",setupor:"— o —",setupjoin:"Unirse con código",setupcodeph:"CÓDIGO",
+    setupbadcode:"Escribe el código de 6 caracteres",setupnotfound:"No encontramos una familia con ese código — revísalo, o crea una nueva",
+    setupcancel:"Cancelar",codecreatedtitle:"El código de tu familia",
+    codecreateddesc:"Escribe este código en tu otro teléfono para mantenerlos sincronizados. Lo puedes ver de nuevo en Ajustes.",
+    codecreatedok:"Entendido",shfamilycode:"Código de familia",switchfamily:"Cambiar"}
 };
 
 /* ================= default state ================= */
@@ -425,36 +542,42 @@ let SEL_KEY = null;  // selected day key within viewed week
 let editBuffer = null;  // settings draft
 
 /* ================= storage ================= */
+let unsubscribeFamily = null;
+function localCacheKey(){
+  return FAMILY_ID===LEGACY_FAMILY_ID ? "chorechart-v1" : ("chorechart-v1:"+FAMILY_ID);
+}
 async function loadState(){
+  S = null;
   try{
-    const r = localStorage.getItem("chorechart-v1");
+    const r = localStorage.getItem(localCacheKey());
     if(r){ S = JSON.parse(r); }
-  }catch(e){/* first run */}
+  }catch(e){/* first run for this family */}
   if(!S){ S = JSON.parse(JSON.stringify(DEFAULT_STATE)); }
 
   try{
     const snap = await familyDocRef.get();
     if(snap.exists && snap.data().state){
       S = snap.data().state;
-      localStorage.setItem("chorechart-v1", JSON.stringify(S));
+      localStorage.setItem(localCacheKey(), JSON.stringify(S));
     }else{
       await familyDocRef.set({state:S, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
     }
   }catch(e){ console.error("initial cloud sync failed", e); /* offline: keep local/default state */ }
 
-  familyDocRef.onSnapshot(function(snap){
+  if(unsubscribeFamily){ unsubscribeFamily(); unsubscribeFamily=null; }
+  unsubscribeFamily = familyDocRef.onSnapshot(function(snap){
     if(applyingRemote) return;
     if(snap.exists && snap.data().state){
       applyingRemote = true;
       S = snap.data().state;
-      try{ localStorage.setItem("chorechart-v1", JSON.stringify(S)); }catch(e){}
+      try{ localStorage.setItem(localCacheKey(), JSON.stringify(S)); }catch(e){}
       renderAll();
       applyingRemote = false;
     }
   }, function(err){ console.error("cloud sync error", err); });
 }
 function saveState(){
-  try{ localStorage.setItem("chorechart-v1", JSON.stringify(S)); }
+  try{ localStorage.setItem(localCacheKey(), JSON.stringify(S)); }
   catch(e){ console.error("save failed",e); }
   if(applyingRemote) return;
   familyDocRef.set({state:S, updatedAt: firebase.firestore.FieldValue.serverTimestamp()})
@@ -505,6 +628,8 @@ function applyLang(){
   document.getElementById("t-sh-family").textContent=t.shfamily;
   document.getElementById("t-sh-paid").textContent=t.shpaid;
   document.getElementById("t-sh-pin").textContent=t.shpin;
+  document.getElementById("t-sh-familycode").textContent=t.shfamilycode;
+  document.getElementById("t-switchfamily").textContent=t.switchfamily;
   document.getElementById("t-addf").textContent=t.addf;
   document.getElementById("t-addp").textContent=t.addp;
   document.getElementById("t-scancel").textContent=t.scancel;
@@ -744,6 +869,7 @@ function openSettings(){
 function _openSettings(){
   editBuffer=JSON.parse(JSON.stringify(S.chores));
   document.getElementById("pinSet").value=S.pin;
+  document.getElementById("familyCodeDisplay").textContent=FAMILY_ID||"";
   renderSettings();
   document.getElementById("setOverlay").classList.add("show");
 }
@@ -820,7 +946,7 @@ function closeSettings(save){
 }
 
 /* ================= boot ================= */
-(async function(){
+async function bootApp(){
   await loadState();
   if(S.pinV!==2){ S.pin="2629"; S.pinV=2; saveState(); }
   if(!S.wallet) S.wallet={spend:0,save:0,give:0};
@@ -830,6 +956,12 @@ function closeSettings(save){
   if("serviceWorker" in navigator){
     navigator.serviceWorker.register("sw.js").catch(()=>{});
   }
+}
+(function(){
+  const storedCode = localStorage.getItem(FAMILY_CODE_KEY);
+  if(storedCode){ setFamily(storedCode); bootApp(); return; }
+  if(localStorage.getItem("chorechart-v1")){ setFamily(LEGACY_FAMILY_ID); bootApp(); return; }
+  showFamilySetup();
 })();
 </script>
 </body>
